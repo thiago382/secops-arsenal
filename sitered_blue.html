@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SecOps Arsenal - Red & Blue Team Tools</title>
+<style>
+  :root {
+    --color-bg: #0f172a;
+    --color-text: #e5e7eb;
+    --color-header: #1e293b;
+    --color-red: #dc2626;
+    --color-red-hover: #b91c1c;
+    --color-blue: #2563eb;
+    --color-blue-hover: #1e40af;
+    --color-red-btn: #ef4444; /* Vermelho mais forte para copiar */
+    --color-red-btn-hover: #dc2626;
+    --color-blue-btn: #3b82f6;
+    --color-blue-btn-hover: #2563eb;
+    --color-tag-highlight: #0ea5e9;
+    --font-primary: "Inter","Segoe UI",sans-serif;
+    --tag-bg: #334155;
+    --tag-text: #94a3b8;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--color-bg);color:var(--color-text);font:16px/1.6 var(--font-primary)}
+  header{padding:1.5rem;text-align:center;background:var(--color-header);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+  header h1{font-size:2rem;color:#38bdf8}
+  header p{color:#94a3b8}
+  .controls{display:flex;justify-content:center;gap:.75rem;margin:1rem 0;flex-wrap:wrap}
+  .search{padding:.6rem 1rem;border-radius:8px;border:none;min-width:280px}
+  .btn{padding:.6rem 1.2rem;border:none;border-radius:8px;cursor:pointer;color:#fff;font-weight:600;transition:transform .2s}
+  .btn:focus{outline:2px solid #38bdf8;outline-offset:2px}
+  .btn:hover{transform:translateY(-1px)}
+  .btn.active{box-shadow:0 0 0 3px #38bdf8}
+  .btn-red{background:var(--color-red)}
+  .btn-red:hover{background:var(--color-red-hover)}
+  .btn-blue{background:var(--color-blue)}
+  .btn-blue:hover{background:var(--color-blue-hover)}
+  main{max-width:1100px;margin:1rem auto;padding:0 1rem}
+  .section{display:none}.section.active{display:block}
+  .result-count{color:#94a3b8;margin-top:.5rem;font-size:.85rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1rem}
+  .card{background:#1f2937;border-radius:10px;padding:1rem;border-left:5px solid transparent;transition:transform .2s, box-shadow .2s, border-color .2s; cursor:pointer;}
+  .card:hover{transform:translateY(-3px)}
+  .card.red:hover{border-color:var(--color-red)}
+  .card.blue:hover{border-color:var(--color-blue)}
+  .card h3{margin-bottom:.4rem;font-size:1.1rem}
+  .card p{margin-bottom:.4rem;color:#94a3b8;font-size:.9rem}
+  .tags{display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.7rem}
+  .tag{background:var(--tag-bg);color:var(--tag-text);padding:.2rem .5rem;border-radius:4px;font-size:.75rem;cursor:pointer;transition:background .2s, box-shadow .2s}
+  .tag:hover{background:#475569}
+  .tag.active{background:var(--color-tag-highlight); color:#fff; box-shadow: inset 0 0 3px rgba(0,0,0,0.5);}
+  .clear-filter{background:#475569;color:#fff;border:none;padding:.3rem .6rem;border-radius:4px;cursor:pointer;margin-bottom:0.5rem}
+  .clear-filter:hover{background:#64748b}
+  .actions{display:flex;gap:.5rem;flex-wrap:wrap}
+  .card a,.copy-btn{flex:1;text-align:center;text-decoration:none;font-weight:600;border-radius:6px;padding:.45rem .6rem;font-size:.85rem;transition:background .2s}
+  .card a{border:1px solid rgba(255,255,255,.2);color:#fff}
+  .copy-btn{border:none;cursor:pointer;color:#fff;font-weight:600}
+  .red .copy-btn{background:var(--color-red-btn)}
+  .red .copy-btn:hover{background:var(--color-red-btn-hover)}
+  .blue .copy-btn{background:var(--color-blue-btn)}
+  .blue .copy-btn:hover{background:var(--color-blue-btn-hover)}
+  footer{text-align:center;color:#94a3b8;padding:2rem 1rem;font-size:.85rem;line-height:1.5}
+  .toast{
+    position:fixed;
+    bottom:1rem;
+    right:1rem;
+    background:#2563eb;
+    color:#fff;
+    padding:.5rem 1rem;
+    border-radius:5px;
+    opacity:0;
+    transition:opacity .3s;
+    z-index:1000;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ SecOps Arsenal</h1>
+  <p>Catálogo de Ferramentas Red Team & Blue Team</p>
+  <div class="controls">
+    <input id="search" class="search" type="text" placeholder="🔍 Pesquise ferramenta ou tag..." aria-label="Pesquisar ferramenta ou tag">
+    <button class="btn btn-red active" id="btn-red">🔴 Red Team</button>
+    <button class="btn btn-blue" id="btn-blue">🔵 Blue Team</button>
+  </div>
+</header>
+
+<main role="main">
+  <section id="red" class="section active">
+    <h2>🔴 Red Team</h2>
+    <button class="clear-filter" id="clear-red" style="display:none;">Limpar filtro</button>
+    <div id="red-grid" class="grid"></div>
+    <div class="result-count" id="red-count"></div>
+  </section>
+  <section id="blue" class="section">
+    <h2>🔵 Blue Team</h2>
+    <button class="clear-filter" id="clear-blue" style="display:none;">Limpar filtro</button>
+    <div id="blue-grid" class="grid"></div>
+    <div class="result-count" id="blue-count"></div>
+  </section>
+</main>
+
+<footer>
+  ⚠️ Uso apenas educacional e autorizado. Ferramentas possuem uso dual (ofensivo e defensivo).<br>
+  Desenvolvido por Thiago Pereira - <a href="https://www.linkedin.com/in/thiagopereirabr/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+</footer>
+
+<script>
+function showToast(msg){
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  requestAnimationFrame(()=>toast.style.opacity=1);
+  setTimeout(()=>{toast.style.opacity=0; setTimeout(()=>toast.remove(),300)},2000);
+}
+
+function copyCommand(cmd){
+  navigator.clipboard.writeText(cmd).then(()=>showToast("Comando copiado: "+cmd));
+}
+
+const redTools = [
+  {name:"Nmap",desc:"Varredura de portas, serviços e scripts NSE.",url:"https://nmap.org/",cmd:"sudo apt install nmap",tags:["network","scanner","pentest"]},
+  {name:"Metasploit",desc:"Framework de exploração de vulnerabilidades.",url:"https://github.com/rapid7/metasploit-framework",cmd:"sudo apt install metasploit-framework",tags:["exploit","pentest","framework"]},
+  {name:"SQLmap",desc:"Automação de injeção SQL.",url:"https://github.com/sqlmapproject/sqlmap",cmd:"sudo apt install sqlmap",tags:["sql","pentest","automation"]},
+  {name:"Burp Suite",desc:"Testes de segurança web.",url:"https://portswigger.net/burp",cmd:"",tags:["web","pentest","proxy"]},
+  {name:"Hydra",desc:"Força bruta de senhas.",url:"https://github.com/vanhauser-thc/thc-hydra",cmd:"sudo apt install hydra",tags:["password","brute-force"]},
+  {name:"John the Ripper",desc:"Cracking de senhas.",url:"https://www.openwall.com/john/",cmd:"sudo apt install john",tags:["password","cracking"]},
+  {name:"Aircrack-ng",desc:"Auditoria Wi-Fi.",url:"https://www.aircrack-ng.org/",cmd:"sudo apt install aircrack-ng",tags:["wifi","network","pentest"]},
+  {name:"Hashcat",desc:"Cracking de senhas GPU.",url:"https://hashcat.net/hashcat",cmd:"sudo apt install hashcat",tags:["password","gpu","cracking"]},
+  {name:"Mimikatz",desc:"Credenciais Windows.",url:"https://github.com/gentilkiwi/mimikatz",cmd:"",tags:["windows","credentials","pentest"]},
+  {name:"BloodHound",desc:"Análise AD.",url:"https://github.com/BloodHoundAD/BloodHound",cmd:"",tags:["AD","pentest","analysis"]},
+  {name:"Cobalt Strike",desc:"Pós-exploração e simulação avançada de ataque.",url:"https://www.cobaltstrike.com/",cmd:"",tags:["pentest","post-exploitation"]},
+  {name:"Responder",desc:"Ataques de rede e captura de hashes NTLM.",url:"https://github.com/lgandx/Responder",cmd:"",tags:["network","pentest","ntlm"]}
+];
+
+const blueTools = [
+  {name:"Splunk",desc:"SIEM de logs.",url:"https://www.splunk.com/",cmd:"",tags:["siem","logs","monitoring"]},
+  {name:"ELK Stack",desc:"Elastic + Logstash + Kibana.",url:"https://www.elastic.co/elastic-stack",cmd:"",tags:["logs","monitoring","analysis"]},
+  {name:"Wazuh",desc:"HIDS e monitoramento.",url:"https://wazuh.com/",cmd:"",tags:["hids","monitoring","security"]},
+  {name:"Security Onion",desc:"Detecção de intrusões.",url:"https://securityonion.net/",cmd:"",tags:["ids","monitoring","network"]},
+  {name:"Zeek",desc:"Análise de tráfego.",url:"https://zeek.org/",cmd:"sudo apt install zeek",tags:["network","analysis","ids"]},
+  {name:"Suricata",desc:"IDS/IPS.",url:"https://suricata.io/",cmd:"sudo apt install suricata",tags:["ids","ips","network"]},
+  {name:"Snort",desc:"Detecção de intrusos.",url:"https://www.snort.org/",cmd:"sudo apt install snort",tags:["ids","network","security"]},
+  {name:"Wireshark",desc:"Analisador de pacotes.",url:"https://www.wireshark.org/",cmd:"sudo apt install wireshark",tags:["network","analysis","packet"]},
+  {name:"YARA",desc:"Detecção de malware.",url:"https://github.com/VirusTotal/yara",cmd:"sudo apt install yara",tags:["malware","detection"]},
+  {name:"ClamAV",desc:"Antivírus open-source.",url:"https://www.clamav.net/",cmd:"sudo apt install clamav",tags:["antivirus","malware"]},
+  {name:"OSQuery",desc:"Consultas SQL para monitorar sistemas.",url:"https://osquery.io/",cmd:"sudo apt install osquery",tags:["monitoring","sql","system"]},
+  {name:"GRR Rapid Response",desc:"Resposta a incidentes forense remota.",url:"https://github.com/google/grr",cmd:"",tags:["forensics","incident-response"]}
+];
+
+let currentTagFilter = "";
+let activeSection = "red";
+
+function render(list,id,color){
+  const grid=document.getElementById(id);
+  grid.innerHTML="";
+  list.forEach(t=>{
+    const el=document.createElement("article");
+    el.className="card "+color;
+    el.dataset.tags = t.tags.join(",");
+    const tagsHTML = t.tags.map(tag=>`<span class="tag" data-tag="${tag}">${tag}</span>`).join(" ");
+    el.innerHTML=`
+      <h3>${t.name}</h3>
+      <p>${t.desc}</p>
+      <div class="tags">${tagsHTML}</div>
+      <div class="actions">
+        <a href="${t.url}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+        ${t.cmd?`<button class="copy-btn" data-cmd="${t.cmd}">📋 Copiar</button>`:""}
+      </div>
+    `;
+    grid.appendChild(el);
+  });
+}
+
+document.body.addEventListener("click", e=>{
+  if(e.target.matches(".copy-btn")){
+    copyCommand(e.target.dataset.cmd);
+  }
+  if(e.target.matches(".tag")){
+    currentTagFilter = e.target.dataset.tag;
+    updateTagHighlights();
+    filterTools(document.getElementById("search").value);
+  }
+});
+
+function updateTagHighlights(){
+  document.querySelectorAll(".tag").forEach(tagEl=>{
+    tagEl.classList.toggle("active", tagEl.dataset.tag === currentTagFilter);
+  });
+  document.getElementById("clear-red").style.display = (activeSection==="red" && currentTagFilter) ? "inline-block":"none";
+  document.getElementById("clear-blue").style.display = (activeSection==="blue" && currentTagFilter) ? "inline-block":"none";
+}
+
+function filterTools(query){
+  const q = query.toLowerCase();
+  document.querySelectorAll(".section").forEach(section=>{
+    let count = 0;
+    section.querySelectorAll(".card").forEach(c=>{
+      const text = c.innerText.toLowerCase();
+      const tags = c.dataset.tags ? c.dataset.tags.toLowerCase().split(",") : [];
+      const tagMatch = currentTagFilter ? tags.includes(currentTagFilter.toLowerCase()) : true;
+      const visible = (text.includes(q) && tagMatch);
+      c.style.display = visible ? "" : "none";
+      if(visible) count++;
+    });
+    const countEl = section.querySelector(".result-count");
+    if(countEl) countEl.textContent = `${count} ferramenta(s) encontrada(s)`;
+  });
+}
+
+function switchSection(section){
+  activeSection = section;
+  currentTagFilter = "";
+  document.getElementById("red").classList.toggle("active", section==="red");
+  document.getElementById("blue").classList.toggle("active", section==="blue");
+  document.getElementById("search").value="";
+  document.querySelectorAll(".btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById(`btn-${section}`).classList.add("active");
+  updateTagHighlights();
+  filterTools("");
+}
+
+document.getElementById("btn-red").addEventListener("click", ()=>switchSection("red"));
+document.getElementById("btn-blue").addEventListener("click", ()=>switchSection("blue"));
+document.getElementById("clear-red").addEventListener("click", ()=>{
+  currentTagFilter="";
+  updateTagHighlights();
+  filterTools(document.getElementById("search").value);
+});
+document.getElementById("clear-blue").addEventListener("click", ()=>{
+  currentTagFilter="";
+  updateTagHighlights();
+  filterTools(document.getElementById("search").value);
+});
+
+let debounceTimer;
+document.getElementById("search").addEventListener("input", e=>{
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(()=>filterTools(e.target.value),300);
+});
+
+render(redTools,"red-grid","red");
+render(blueTools,"blue-grid","blue");
+filterTools(""); 
+</script>
+</body>
+</html>
